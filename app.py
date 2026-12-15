@@ -1,41 +1,45 @@
 
 import streamlit as st
 from groq import Groq
-from dotenv import load_dotenv
-import os
 
-# Load environment variables
-load_dotenv()
-
-# Initialize Groq client
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
-
-# Streamlit page configuration
+# Page configuration
 st.set_page_config(
-    page_title="Groq Chatbot",
-    page_icon="🤖"
+    page_title="Groq AI Chatbot",
+    page_icon="🤖",
+    layout="centered"
 )
 
-st.title("My Groq Chatbot")
+st.title("Groq AI Chatbot")
+st.caption("A simple chatbot powered by Groq API")
+
+# Get API key from Streamlit Secrets
+client = Groq(
+    api_key=st.secrets["GROQ_API_KEY"]
+)
 
 # Initialize chat history
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Display previous messages
+# Clear chat button
+if st.button("Clear Chat"):
+    st.session_state.messages = []
+    st.rerun()
+
+# Display chat history
 for message in st.session_state.messages:
+
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
-# Chat input
-user_input = st.chat_input("Ask me anything...")
+# User input
+user_input = st.chat_input("Type your message here...")
 
 if user_input:
 
     # Display user message
-    st.chat_message("user").write(user_input)
+    with st.chat_message("user"):
+        st.write(user_input)
 
     # Add user message to history
     st.session_state.messages.append({
@@ -48,14 +52,16 @@ if user_input:
 
         response = client.chat.completions.create(
             model="openai/gpt-oss-20b",
-            messages=st.session_state.messages
+            messages=st.session_state.messages,
+            temperature=0.7,
+            max_completion_tokens=1024
         )
 
         bot_reply = response.choices[0].message.content
 
         st.write(bot_reply)
 
-    # Add assistant response to history
+    # Save assistant response
     st.session_state.messages.append({
         "role": "assistant",
         "content": bot_reply
